@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
+	<moduleName>Alduin's Bane Fix</moduleName>
+	<requiredInstallFiles>
+		<folder source="core" destination="" />
+	</requiredInstallFiles>
+	<installSteps order="Explicit">
+		<installStep name="Compatibility">
+			<optionalFileGroups order="Explicit">
+				<group name="Patches" type="SelectAny">
+					<plugins order="Explicit">
+						<plugin name="Dragons Use Thu'um">
+							<description>Stops the CTD when Alduin's fire hits the Time-Wound: removes the fire glow on whatever his fire hits. His fire rain in this fight also falls at the game's own pace instead of every 0.1 s. Damage is unchanged. Picks the version for Better Dragon Breath or Dragon War by itself.
+
+Requires: https://www.nexusmods.com/skyrimspecialedition/mods/87085</description>
+							<conditionFlags>
+								<flag name="fire">on</flag>
+							</conditionFlags>
+							<typeDescriptor>
+								<dependencyType>
+									<defaultType name="Optional" />
+									<patterns>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="DragonsUseThuum.esp" state="Active" />
+											</dependencies>
+											<type name="Recommended" />
+										</pattern>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="DragonsUseThuum.esp" state="Missing" />
+											</dependencies>
+											<type name="NotUsable" />
+										</pattern>
+									</patterns>
+								</dependencyType>
+							</typeDescriptor>
+						</plugin>
+						<plugin name="Dragon Races of Skyrim">
+							<description>Shows the dragons that are invisible in the Elder Scroll vision, including the one Gormlaith kills. Picks the version for Dragons Use Thu'um, Dragon War and Better and Realistic Dragon Melee by itself.
+
+Requires: https://www.nexusmods.com/skyrimspecialedition/mods/159377</description>
+							<conditionFlags>
+								<flag name="vision">on</flag>
+							</conditionFlags>
+							<typeDescriptor>
+								<dependencyType>
+									<defaultType name="Optional" />
+									<patterns>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="Dragon Races of Skyrim.esp" state="Active" />
+											</dependencies>
+											<type name="Recommended" />
+										</pattern>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="Dragon Races of Skyrim.esp" state="Missing" />
+											</dependencies>
+											<type name="NotUsable" />
+										</pattern>
+									</patterns>
+								</dependencyType>
+							</typeDescriptor>
+						</plugin>
+						<plugin name="⚠ Fight With Me">
+							<description>Stops the CTD when you read the Elder Scroll and Fight With Me tells a follower to equip a weapon. Only for Skyrim 1.6.1170 with SeverActions. ⚠ Tick it by hand: MO2 does not detect DLL-only mods.
+
+Requires: https://www.nexusmods.com/skyrimspecialedition/mods/194766</description>
+							<files>
+								<folder source="fwm" destination="" priority="1" />
+							</files>
+							<typeDescriptor>
+								<dependencyType>
+									<defaultType name="Optional" />
+									<patterns>
+										<pattern>
+											<dependencies operator="And">
+												<fileDependency file="SKSE\Plugins\FightWithMe.dll" state="Active" />
+											</dependencies>
+											<type name="Recommended" />
+										</pattern>
+									</patterns>
+								</dependencyType>
+							</typeDescriptor>
+						</plugin>
+					</plugins>
+				</group>
+			</optionalFileGroups>
+		</installStep>
+	</installSteps>
+	<conditionalFileInstalls>
+		<patterns>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="fire" value="on" />
+				</dependencies>
+				<files>
+					<folder source="fire/vanilla" destination="" priority="1" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="fire" value="on" />
+					<fileDependency file="DragonWar.esp" state="Active" />
+				</dependencies>
+				<files>
+					<folder source="fire/war" destination="" priority="2" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="fire" value="on" />
+					<fileDependency file="betterdragonbreath24.esp" state="Active" />
+				</dependencies>
+				<files>
+					<folder source="fire/breath" destination="" priority="3" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="vision" value="on" />
+				</dependencies>
+				<files>
+					<folder source="vision/vanilla" destination="" priority="1" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="vision" value="on" />
+					<fileDependency file="DragonsUseThuum.esp" state="Active" />
+				</dependencies>
+				<files>
+					<folder source="vision/thuum" destination="" priority="2" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="vision" value="on" />
+					<fileDependency file="DragonWar.esp" state="Active" />
+				</dependencies>
+				<files>
+					<folder source="vision/war" destination="" priority="2" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="vision" value="on" />
+					<fileDependency file="DragonsUseThuum.esp" state="Active" />
+					<fileDependency file="DragonWar.esp" state="Active" />
+				</dependencies>
+				<files>
+					<folder source="vision/thuum-war" destination="" priority="3" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="vision" value="on" />
+					<fileDependency file="betterdragonmelee.esp" state="Active" />
+				</dependencies>
+				<files>
+					<folder source="vision/melee" destination="" priority="2" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="vision" value="on" />
+					<fileDependency file="DragonsUseThuum.esp" state="Active" />
+					<fileDependency file="betterdragonmelee.esp" state="Active" />
+				</dependencies>
+				<files>
+					<folder source="vision/thuum-melee" destination="" priority="3" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="vision" value="on" />
+					<fileDependency file="DragonWar.esp" state="Active" />
+					<fileDependency file="betterdragonmelee.esp" state="Active" />
+				</dependencies>
+				<files>
+					<folder source="vision/war-melee" destination="" priority="3" />
+				</files>
+			</pattern>
+			<pattern>
+				<dependencies operator="And">
+					<flagDependency flag="vision" value="on" />
+					<fileDependency file="DragonsUseThuum.esp" state="Active" />
+					<fileDependency file="DragonWar.esp" state="Active" />
+					<fileDependency file="betterdragonmelee.esp" state="Active" />
+				</dependencies>
+				<files>
+					<folder source="vision/thuum-war-melee" destination="" priority="4" />
+				</files>
+			</pattern>
+		</patterns>
+	</conditionalFileInstalls>
+</config>

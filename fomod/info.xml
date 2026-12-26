@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fomod>
+	<Name>Alduin's Bane Fix</Name>
+	<Author>Mognatti</Author>
+	<Website>https://github.com/Mognatti/skyrim-alduin-bane-fix</Website>
+	<Description>Automatic fixes for the Alduin's Bane quest: stuck vision, passive Alduin and stuck ending.</Description>
+</fomod>
