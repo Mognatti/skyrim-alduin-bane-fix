@@ -12,17 +12,24 @@ import zlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ESL = 0x200
 COMPRESSED = 0x40000
+USE_INVENTORY = 0x100
+"""Template flag: outfit and items come from the template."""
 
 QUEST = 0x01000800
 """ABF_Quest: start-game-enabled quest that runs ABF_Main. Master index 1, because the plugin has one master."""
 
 FIRE_RAIN = 0x0E9AC7
+VISION_DRAGONS = (0x044245, 0x101E6E)
+"""MQ206Dragon (the one Gormlaith kills) and MQ206Dragon4."""
 
 SKYRIM = 'Skyrim.esm'
 THUUM = 'DragonsUseThuum.esp'
 BREATH = 'betterdragonbreath24.esp'
 WAR = 'DragonWar.esp'
-SOURCES = (SKYRIM, THUUM, BREATH, WAR)
+MELEE = 'betterdragonmelee.esp'
+RACES = 'Dragon Races of Skyrim.esp'
+THUUM_WAR = 'DragonsUseThuum - Dragon War Patch.esp'
+SOURCES = (SKYRIM, THUUM, BREATH, WAR, MELEE, THUUM_WAR)
 
 
 def field(kind, data):
@@ -61,6 +68,11 @@ class Record:
 
 class Source:
     """Read-only plugin that records are copied from."""
+
+    FORM_AT_START = {'SNAM', 'INAM', 'VTCK', 'TPLT', 'RNAM', 'SPLO', 'ANAM', 'ATKR', 'PRKR', 'CNAM', 'ZNAM',
+                     'CSCR', 'DOFT', 'SOFT', 'DPLT'}
+    NO_FORM = {'EDID', 'OBND', 'ACBS', 'SPCT', 'PRKZ', 'AIDT', 'DATA', 'DNAM', 'NAM5', 'NAM6', 'NAM7', 'NAM8',
+               'QNAM', 'ATKE'}
 
     def __init__(self, path):
         self.name, self.data = path.name, path.read_bytes()
@@ -108,8 +120,20 @@ class Source:
             masters.append(owner)
         return data[:offset] + struct.pack('<I', masters.index(owner) << 24 | local) + data[offset + 4:]
 
+    def npc(self, local, masters):
+        """Copy of a Skyrim.esm NPC with its FormIDs moved to the new master order."""
+        _, version, fields = self.find('NPC_', SKYRIM, local)
+        for i, (kind, data) in enumerate(fields):
+            if kind == 'ATKD':
+                fields[i] = kind, self.move(self.move(data, 8, masters), 28, masters)
+            elif kind in self.FORM_AT_START:
+                fields[i] = kind, self.move(data, 0, masters)
+            elif kind not in self.NO_FORM:
+                raise ValueError(f'{kind} not handled')
+        return Record('NPC_', local, fields, version)
+
     def effect(self, local, masters):
-        """Copy of a Skyrim.esm magic effect without script or conditions, with its FormIDs moved to the new master order."""
+        """Copy of a Skyrim.esm magic effect without script or conditions, FormIDs moved like npc()."""
         forms = {'MDOB': lambda d: (0,), 'KWDA': lambda d: range(0, len(d), 4), 'SNDD': lambda d: range(4, len(d), 8),
                  'DATA': lambda d: (8, 24, 32, 36, 72, 76, 92, 96, 100, 108, 116, 120, 124, 128, 132, 136)}
         _, version, fields = self.find('MGEF', SKYRIM, local)
@@ -196,11 +220,42 @@ class FirePatch(Plugin):
         super().__init__("Alduin's Bane Fix: Dragons Use Thu'um fire patch.", masters, records)
 
 
+class VisionPatch(Plugin):
+    """Dragon Races of Skyrim: two dragons of the vision take the new race but not the outfit that is now their body.
+
+    Turning on Use Inventory makes them take the outfit from the same template as the race.
+    """
+
+    TEMPLATE_FLAGS = 18
+    """Offset of the template flags in ACBS."""
+
+    def __init__(self, sources, first, fourth, after):
+        masters = [SKYRIM]
+        records = [sources[name].npc(local, masters) for name, local in zip((first, fourth), VISION_DRAGONS)]
+        for record in records:
+            flags, = struct.unpack_from('<H', record.get('ACBS'), self.TEMPLATE_FLAGS)
+            record.patch('ACBS', self.TEMPLATE_FLAGS, struct.pack('<H', flags | USE_INVENTORY))
+        masters += [name for name in after if name not in masters]
+        """Not all of them are referenced: being masters makes this plugin load after them."""
+        super().__init__("Alduin's Bane Fix: visible dragons in the Elder Scroll vision.", masters, records)
+
+
 class Patches:
     """Every variant of the patches, one per combination of mods the FOMOD can find."""
 
     FIRE = {'vanilla': SKYRIM, 'war': WAR, 'breath': BREATH}
     FIRE_NAME = 'AlduinsBaneFix - Fire Patch.esp'
+    VISION_NAME = 'AlduinsBaneFix - Vision Dragons.esp'
+
+    @staticmethod
+    def vision_variants():
+        """Yields (folder, plugin of the first dragon, plugin of the fourth, plugins to load after)."""
+        winner = {(0, 0): SKYRIM, (1, 0): THUUM, (0, 1): WAR, (1, 1): THUUM_WAR}
+        for (thuum, war), plugin in winner.items():
+            for melee in (0, 1):
+                names = [n for n, on in (('thuum', thuum), ('war', war), ('melee', melee)) if on]
+                after = [p for p, on in ((THUUM, thuum), (WAR, war), (MELEE, melee)) if on] + [RACES]
+                yield '-'.join(names) or 'vanilla', MELEE if melee else plugin, plugin, after
 
     @classmethod
     def build(cls, folder):
@@ -209,6 +264,8 @@ class Patches:
         sources = {name: Source(found[name]) for name in SOURCES}
         for variant, base in cls.FIRE.items():
             FirePatch(sources, base).write(ROOT / "optional/Dragons Use Thu'um fire patch" / variant / cls.FIRE_NAME)
+        for variant, *plugins in cls.vision_variants():
+            VisionPatch(sources, *plugins).write(ROOT / 'optional/Vision dragons patch' / variant / cls.VISION_NAME)
 
 
 if __name__ == '__main__':
